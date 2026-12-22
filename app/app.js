@@ -268,7 +268,7 @@ addEventListener('claude:export', e => e.detail.setRows('#list', rows().map(t =>
 $('cur').innerHTML = `<option value="">None</option>` + 'USD INR GBP EUR CAD AUD SGD AED CHF JPY'.split(' ').map(c => `<option>${c}</option>`).join('');
 
 const sample = () => ({ name: 'Example with made-up charges, not your statement', sample: true, txns: prepare(SAMPLE), currency: 'USD', check: null, trim: {} });
-const start = d => { show(d?.st?.txns ? d.st : null); const ro = new ResizeObserver(drawPie); ro.observe($('pie')); };
+const start = d => { show(d?.st?.txns && !d.st.sample ? d.st : null); const ro = new ResizeObserver(drawPie); ro.observe($('pie')); };
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ st }));
 hot?.ready ? hot.ready(start) : start(hot?.data);

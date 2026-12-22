@@ -12,6 +12,8 @@ The PDF is read in the browser and never uploaded. pdf.js loads from cdnjs. When
 
 Scanned statements (pictures without text) are not supported.
 
+After changing anything in `app/`, run `python3 stamp.py` so returning visitors get matching files.
+
 ### Tests
 
     pip install reportlab

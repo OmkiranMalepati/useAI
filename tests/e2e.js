@@ -5,7 +5,9 @@ const dir = process.argv[2], want = JSON.parse(fs.readFileSync(dir + '/want.json
 const T = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
 let bad = 0; const ok = (c, m, x) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', m, c ? '' : JSON.stringify(x)); };
 (async () => {
-  const srv = http.createServer((q, r) => { const f = path.join(app, q.url === '/' ? 'index.html' : q.url); fs.existsSync(f) ? (r.setHeader('content-type', T[f.split('.').pop()] + ';charset=utf-8'), r.end(fs.readFileSync(f))) : (r.statusCode = 404, r.end()); }).listen(0);
+  for (const [, f, v] of fs.readFileSync(app + '/index.html', 'utf8').matchAll(/"(\w+\.(?:css|js))(?:\?v=(\w+))?"/g))
+    ok(v === require('crypto').createHash('sha256').update(fs.readFileSync(path.join(app, f))).digest('hex').slice(0, 8), `${f} stamp is current (else run stamp.py)`);
+  const srv = http.createServer((q, r) => { const f = path.join(app, q.url === '/' ? 'index.html' : q.url.split('?')[0]); fs.existsSync(f) ? (r.setHeader('content-type', T[f.split('.').pop()] + ';charset=utf-8'), r.end(fs.readFileSync(f))) : (r.statusCode = 404, r.end()); }).listen(0);
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1200, height: 900 } }), url = `http://localhost:${srv.address().port}/`, errs = [];
   p.on('pageerror', e => errs.push(e.message));
   await p.route(/^https:/, r => { const u = r.request().url(); if (process.env.PDFJS_DIR && u.includes('pdf.js')) return r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(process.env.PDFJS_DIR, u.split('/').pop())) }); return r.abort(); });
