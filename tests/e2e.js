@@ -15,6 +15,11 @@ let bad = 0; const ok = (c, m, x) => { if (!c) bad++; console.log(c ? 'ok  ' : '
     window.claude = { hot: { snapshot: f => window.__s = f }, use: async n => n === 'sample' ? { json } : null };
   });
   await p.goto(url);
+  ok(await p.isHidden('main') && !/\d/.test(await p.textContent('header')), 'starts blank');
+  if (process.argv[3]) await p.screenshot({ path: `${process.argv[3]}/blank.png` });
+  await p.setInputFiles('#file', `${dir}/letter.pdf`); await p.waitForFunction(() => /^No charges/.test(document.getElementById('status').textContent)); ok(await p.isHidden('main'), 'still blank after an unreadable PDF');
+  await p.click('#example'); ok(/made-up/.test(await p.textContent('#source')) && await p.isVisible('#pie path'), 'example opens and is labelled');
+  await p.click('#example'); ok(await p.isHidden('main'), 'example closes'); await p.click('#example');
   if (process.argv[3]) for (const [n, w, t] of [['wide', 1200, 'light'], ['phone', 375, 'light'], ['dark', 740, 'dark']]) { await p.setViewportSize({ width: w, height: 900 }); await p.evaluate(t => document.documentElement.dataset.theme = t, t); await p.waitForTimeout(400); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll ' + n); await p.screenshot({ path: `${process.argv[3]}/${n}.png`, fullPage: n !== 'phone' }); }
   await p.setViewportSize({ width: 1200, height: 900 });
   const state = () => p.evaluate(() => { const { st } = __s(), l = st.txns; return { n: l.length, spent: l.reduce((s, t) => s + Math.max(0, t.cents), 0) / 100, cur: st.currency, ok: st.check ? st.check.ok : null, dates: l.map(t => t.date).sort(), payments: l.filter(t => t.payment).length, rows: l.map(t => [t.date, t.raw, t.cents, t.cat].join(' | ')), name: st.name }; });
@@ -29,7 +34,7 @@ let bad = 0; const ok = (c, m, x) => { if (!c) bad++; console.log(c ? 'ok  ' : '
     await p.evaluate(() => { document.getElementById('status').textContent = ''; });
   }
   // The list, pie, tips and totals move together
-  await p.goto(url);
+  await p.goto(url); await p.click('#example');
   const h = () => p.textContent('#finding'), h0 = await h();
   await p.locator('#tips input').first().fill('0'); ok(await h() !== h0, 'slider changes the headline');
   await p.locator('#pie path').first().click(); ok(/^4 trans/.test(await p.textContent('#count')), 'slice filters the list', await p.textContent('#count')); await p.locator('#pie path').first().click();

@@ -17,7 +17,8 @@ const SAMPLE = [
   ['12-10', 'PAYMENT THANK YOU', -120000], ['12-18', 'PURCHASE INTEREST CHARGE', 4172], ['12-18', 'LATE FEE', 2900], ['12-17', 'MAPLE STREET HARDWARE', 3860],
 ].map(([d, raw, cents]) => ({ date: '2026-' + d, raw, cents, payment: /^PAYMENT/.test(raw) }));
 
-let st, focus = null, all = false, cap = {}, pages = null, readText = '', readName = '', readCur = '', job = 0, undo = null;
+const BLANK = [$('finding').textContent, $('lede').textContent];
+let st = null, focus = null, all = false, cap = {}, pages = null, readText = '', readName = '', readCur = '', job = 0, undo = null;
 const store = { get() { try { return JSON.parse(localStorage.getItem('card-cats')) || {}; } catch { return {}; } }, set(v) { try { localStorage.setItem('card-cats', JSON.stringify(v)); } catch {} } };
 
 const fmt = (c, whole) => {
@@ -36,6 +37,10 @@ const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 function show(next) { st = next; focus = null; all = false; $('q').value = ''; draw(); }
 
 function draw() {
+  document.querySelector('main').hidden = $('source').hidden = !st;
+  $('example').hidden = !!st && !st.sample;
+  $('example').textContent = st ? 'Close the example' : 'See an example';
+  if (!st) { [$('finding').textContent, $('lede').textContent] = BLANK; return; }
   $('source').textContent = st.name; $('cur').value = st.currency;
   $('only').innerHTML = ['Everything', ...CATS, SKIP].map((c, i) => `<option value="${i ? esc(c) : ''}">${esc(c)}</option>`).join('');
   $('only').value = focus || '';
@@ -52,6 +57,7 @@ function drawCats() {
 }
 
 function drawPie() {
+  if (!st) return;
   const svg = $('pie'), W = svg.clientWidth, H = svg.clientHeight, R = Math.min(W, H) / 2 - 38;
   if (!W || R < 20) return;
   const parts = totals(st.txns).by.filter(c => c.share > 0);
@@ -172,7 +178,7 @@ async function open(file) {
     pages = out.map(i => StatementParser.toLines(i).map(l => l.text).join('\n')); readText = r.text; readName = file.name; readCur = r.currency;
     if (r.chars < 30) return say('This PDF is a scan or picture with no readable text. Download the original PDF from your bank’s website and try that.');
     $('reread').hidden = !cap.sample || !!r.check?.ok;
-    if (!r.txns.some(t => t.cents > 0)) return say('No charges could be found in this PDF, so the previous results are still shown. Its layout may be unusual, or it may not be a card statement.');
+    if (!r.txns.some(t => t.cents > 0)) return say('No charges could be found in this PDF, so nothing was changed. Its layout may be unusual, or it may not be a card statement.');
     say(`Found ${many(r.txns.length, 'transaction')} in ${file.name}.`);
     show({ name: file.name, txns: prepare(r.txns, store.get()), currency: r.currency, check: r.check, flipped: r.flipped, trim: {} });
   } catch (e) {
@@ -224,6 +230,7 @@ $('reread').onclick = async () => {
 };
 
 /* ---------- events ---------- */
+$('example').onclick = () => { say(''); show(st ? null : sample()); };
 $('file').onchange = e => { const f = e.target.files[0]; open(f); };
 $('file').onclick = e => { e.target.value = ''; };
 let depth = 0;
@@ -260,10 +267,10 @@ $('copy').onclick = async () => {
 addEventListener('claude:export', e => e.detail.setRows('#list', rows().map(t => ({ Date: day(t.date), Merchant: t.name, Description: t.raw, Category: t.cat, Amount: fmt(t.cents) }))));
 $('cur').innerHTML = `<option value="">None</option>` + 'USD INR GBP EUR CAD AUD SGD AED CHF JPY'.split(' ').map(c => `<option>${c}</option>`).join('');
 
-const sample = () => ({ name: 'Sample statement with made-up charges', sample: true, txns: prepare(SAMPLE), currency: 'USD', check: null, trim: {} });
-const start = d => { show(d?.st?.txns ? d.st : sample()); const ro = new ResizeObserver(drawPie); ro.observe($('pie')); };
+const sample = () => ({ name: 'Example with made-up charges, not your statement', sample: true, txns: prepare(SAMPLE), currency: 'USD', check: null, trim: {} });
+const start = d => { show(d?.st?.txns ? d.st : null); const ro = new ResizeObserver(drawPie); ro.observe($('pie')); };
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ st }));
 hot?.ready ? hot.ready(start) : start(hot?.data);
-window.claude?.use?.('sample').then(s => { if (s) { cap.sample = s; draw(); if (pages && !st.check?.ok) $('reread').hidden = false; } }).catch(() => {});
+window.claude?.use?.('sample').then(s => { if (s) { cap.sample = s; draw(); if (pages && !st?.check?.ok) $('reread').hidden = false; } }).catch(() => {});
 }
