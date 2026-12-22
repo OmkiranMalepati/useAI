@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Card spending breakdown</title>
+<meta name="claude:search" content="A credit card statement analyzer. Choose a PDF statement and it sorts the charges into categories, shows them as an interactive pie chart and a searchable, editable list, and summarizes where to cut spending with adjustable savings. The PDF is read in the browser. Dark blue header with white panels. Also called an expense tracker, budget analyzer or spending pie chart.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band">
+  <div class="wrap top">
+    <div>
+      <p id="source">Sample statement with made-up charges</p>
+      <h1 id="finding">Card spending breakdown</h1>
+      <p id="lede"></p>
+    </div>
+    <div id="drop">
+      <label for="file" class="btn main">Choose a statement PDF</label>
+      <input type="file" id="file" accept="application/pdf,.pdf">
+      <p>or drop it here. The PDF is read inside this page and is not uploaded.</p>
+      <form id="lock" hidden>
+        <label for="pw" id="lockmsg">This PDF is locked. Enter its password.</label>
+        <div class="row"><input type="password" id="pw" autocomplete="off"><button class="btn main">Unlock</button></div>
+      </form>
+      <p id="status" role="status" hidden></p>
+      <button type="button" class="btn line" id="reread" hidden>Read it with Claude instead</button>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="wrap">
+    <p id="check" hidden></p>
+    <div class="split">
+      <div class="pie"><svg id="pie" role="group" aria-label="Pie chart of spending by category"></svg><p id="hint" aria-live="polite"></p></div>
+      <div>
+        <h2>Where the money went</h2>
+        <ul id="cats"></ul>
+      </div>
+    </div>
+  </section>
+  <section class="cut">
+    <div class="wrap">
+      <div class="cuthead"><h2 id="cuttitle">Where to cut</h2><p id="cutsum"></p></div>
+      <ul id="tips"></ul>
+      <ul id="notes"></ul>
+    </div>
+  </section>
+  <section class="wrap" id="listsec">
+    <h2>Every charge</h2>
+    <div class="tools">
+      <label for="q">Search<input type="search" id="q" placeholder="Shop name"></label>
+      <label for="only">Category<select id="only"></select></label>
+      <label for="sort">Order<select id="sort"><option value="big">Largest first</option><option value="date">By date</option><option value="name">By name</option></select></label>
+      <label for="cur">Currency<select id="cur"></select></label>
+      <button type="button" class="btn line" id="copy">Copy as CSV</button>
+      <button type="button" class="btn line" id="guess" hidden>Sort “Other” with Claude</button>
+    </div>
+    <p id="count" role="status"></p>
+    <ul id="list"></ul>
+    <button type="button" class="btn line" id="more" hidden>Show the rest</button>
+    <p class="fine">Changing a category moves every charge from that shop, and this browser remembers it for next time. Card payments are listed as “Not counted”. Refunds reduce their category. Cut suggestions are arithmetic on this one statement, not financial advice.</p>
+  </section>
+</main>
+<div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>
+<script src="parser.js"></script>
+<script src="insights.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
